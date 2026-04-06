@@ -31,8 +31,8 @@ def get_metadata_score_and_reason(gps_info, timestamp):
     if gps_info and timestamp:
         return 100, "High confidence: GPS and timestamp present."
     elif timestamp:
-        return 75, "Medium confidence: Timestamp present, but no GPS data."
+        return 80, "Medium confidence: Timestamp present, but no GPS data."
     elif gps_info:
-        return 60, "Medium confidence: GPS present, but no timestamp."
+        return 70, "Medium confidence: GPS present, but no timestamp."
     else:
-        return 30, "Low confidence: Metadata unavailable — confidence slightly reduced."
+        return 45, "Low confidence: Metadata unavailable — confidence slightly reduced."

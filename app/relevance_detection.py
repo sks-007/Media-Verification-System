@@ -60,32 +60,31 @@ def get_relevance_score_and_reason(img_cv):
         output = model(input_batch)
 
     probabilities = torch.nn.functional.softmax(output[0], dim=0)
-    top5_prob, top5_catid = torch.topk(probabilities, 5)
+    top_prob, top_catid = torch.topk(probabilities, 10)
 
     detected_objects = {}
-    highest_score = 0
+    weighted_scores = []
 
-    # Analyze top 5 predictions for relevant objects
-    for i in range(top5_prob.size(0)):
-        pred_class_full = classes[top5_catid[i]]
-        # Take the primary name for the class
+    # Analyze top 10 predictions for relevant objects
+    for i in range(top_prob.size(0)):
+        pred_class_full = classes[top_catid[i]]
         pred_class_primary = pred_class_full.split(',')[0].replace(' ', '_')
+        prob_score = float(top_prob[i].item())
 
         for relevant_class, score_value in RELEVANT_CLASSES.items():
             if relevant_class in pred_class_primary:
                 detected_objects[pred_class_primary.replace('_', ' ')] = score_value
-                if score_value > highest_score:
-                    highest_score = score_value
+                weighted_scores.append(score_value * (0.7 + 0.3 * prob_score))
 
     if detected_objects:
-        # Sort detected objects by their score for a more informative reason
         sorted_objects = sorted(detected_objects.keys(), key=lambda k: detected_objects[k], reverse=True)
         reason = f"High relevance. Detected objects indicating a commercial space: {', '.join(sorted_objects)}."
-        # The final score is the highest score found among the detected relevant objects
-        return highest_score, reason
+        base_score = max(weighted_scores) if weighted_scores else 60
+        bonus = min(15, (len(detected_objects) - 1) * 5)
+        return min(100, base_score + bonus), reason
     
     # Fallback for general indoor scenes if no specific objects are found
-    top1_class = classes[top5_catid[0]].split(',')[0]
+    top1_class = classes[top_catid[0]].split(',')[0]
     if 'indoor' in top1_class or 'room' in top1_class:
         return 40, "Moderate relevance. Appears to be an indoor space, but specific commercial objects not detected."
 

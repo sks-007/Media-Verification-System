@@ -3,12 +3,12 @@ import numpy as np
 
 def get_blur_score(image):
     """
-    Calculates a blur score using Laplacian variance with a more tolerant threshold.
+    Calculates a blur score using Laplacian variance with log scaling.
     """
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     laplacian_var = cv2.Laplacian(gray, cv2.CV_64F).var()
-    # Increased threshold to be more tolerant of sharp images
-    return min(100, laplacian_var / 30) 
+    # Log scaling provides a steadier score range across varied content
+    return min(100, np.log1p(laplacian_var) * 20)
 
 def get_brightness_score(image):
     """Calculates a brightness score."""
@@ -25,7 +25,7 @@ def get_quality_score_and_reason(image):
     
     reason = ""
     # Adjusted blur threshold for reasoning
-    if blur_score < 40:
+    if blur_score < 30:
         reason += "Image may be blurry. "
     else:
         reason += "Image is sharp. "

@@ -27,7 +27,7 @@ if uploaded_file is not None:
         st.subheader("Uploaded Media")
         file_extension = os.path.splitext(uploaded_file.name)[1].lower()
         if file_extension in [".jpg", ".png"]:
-            st.image(uploaded_file, caption='Uploaded Image', use_column_width=True)
+            st.image(uploaded_file, caption='Uploaded Image', use_container_width=True)
         else:
             st.video(uploaded_file)
 
@@ -55,9 +55,19 @@ if uploaded_file is not None:
             elif file_extension == ".mp4":
                 frames = get_video_frames(temp_file_path)
                 if frames:
-                    metadata_score, reason['metadata'] = 30, "Low confidence: Metadata not analyzed for video files."
+                    metadata_score, reason['metadata'] = 50, "Low confidence: Metadata not analyzed for video files."
                     quality_score, reason['quality'] = get_quality_score_for_video(frames)
-                    relevance_score, reason['relevance'] = get_relevance_score_and_reason(frames[0])
+
+                    step = max(1, len(frames) // 5)
+                    sampled_frames = frames[::step][:5]
+                    relevance_scores = []
+                    relevance_reasons = []
+                    for frame in sampled_frames:
+                        score, text = get_relevance_score_and_reason(frame)
+                        relevance_scores.append(score)
+                        relevance_reasons.append(text)
+                    relevance_score = float(np.mean(relevance_scores)) if relevance_scores else 0
+                    reason['relevance'] = relevance_reasons[0] if relevance_reasons else "Relevance could not be determined."
                 else:
                     st.error("Could not process video file.")
 
